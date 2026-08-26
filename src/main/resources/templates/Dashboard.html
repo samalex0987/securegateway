@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Gateway Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        * {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        /* Message animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-enter {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        /* Subtle gradient for header */
+        .header-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+
+        /* Message bubble improvements */
+        .message-bubble {
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .message-bubble:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Input focus state */
+        .message-input:focus {
+            box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px #06b6d4;
+        }
+
+        /* Scrollbar styling */
+        #chatMessages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #chatMessages::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+
+        #chatMessages::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        #chatMessages::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Timestamp styling */
+        .message-time {
+            font-size: 0.75rem;
+            letter-spacing: 0.3px;
+        }
+
+        /* Avatar gradient */
+        .avatar {
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+            flex-shrink: 0;
+        }
+
+        /* Send button state */
+        .send-btn {
+            transition: all 0.2s ease;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+
+        .send-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        /* Loading and empty states */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #94a3b8;
+        }
+
+        /* Sender label styling */
+        .sender-label {
+            font-weight: 600;
+            font-size: 0.875rem;
+            letter-spacing: 0.2px;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 min-h-screen">
+
+    <div class="max-w-2xl mx-auto py-6 px-4 sm:py-10 sm:px-4">
+
+        <!-- Chat Container -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-[600px] sm:h-[650px]">
+
+            <!-- Header -->
+            <div class="header-gradient text-white px-6 py-5 flex items-center justify-between border-b border-slate-200">
+                <div class="flex-1">
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">
+                        Secure Gateway
+                    </h1>
+                    <p class="text-slate-400 text-xs sm:text-sm mt-1 font-medium tracking-wide">
+                        GROUP CHAT
+                    </p>
+                </div>
+
+                <div class="avatar w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-bold text-white text-sm sm:text-base">
+                    SG
+                </div>
+            </div>
+
+            <!-- Chat Messages -->
+            <div id="chatMessages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-white">
+                <div id="loadingMessage" class="empty-state">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-slate-100 rounded-full mx-auto mb-3 flex items-center justify-center">
+                            <svg class="w-6 h-6 text-slate-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-medium text-slate-500">
+                            Loading messages
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message Input -->
+            <div class="border-t border-slate-200 bg-white p-4 sm:p-6">
+                <div class="flex gap-3">
+                    <input
+                        type="text"
+                        id="messageInput"
+                        placeholder="Type a message..."
+                        autocomplete="off"
+                        class="message-input flex-1 border border-slate-300 rounded-lg px-4 py-3 text-sm focus:outline-none transition-shadow bg-slate-50 hover:bg-white"
+                    >
+
+                    <button
+                        id="sendButton"
+                        onclick="sendMessage()"
+                        class="send-btn bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                        <span class="hidden sm:inline">Send</span>
+                    </button>
+                </div>
+                <p class="text-xs text-slate-400 mt-2">Press Enter to send</p>
+            </div>
+
+        </div>
+
+        <!-- Footer info -->
+        <p class="text-center text-xs text-slate-500 mt-4">
+            Messages are end-to-end encrypted
+        </p>
+
+    </div>
+
+    <script>
+
+        /* =========================================
+           LOAD CHAT HISTORY
+        ========================================= */
+
+        async function loadChatHistory() {
+            try {
+                const response = await fetch("/chat/history");
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch chat history");
+                }
+
+                const chats = await response.json();
+                const chatMessages = document.getElementById("chatMessages");
+
+                chatMessages.innerHTML = "";
+
+                if (chats.length === 0) {
+                    chatMessages.innerHTML = `
+                        <div class="empty-state">
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-gradient-to-br from-slate-100 to-slate-200 rounded-2xl mx-auto mb-4 flex items-center justify-center">
+                                    <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                                <p class="text-base font-semibold text-slate-700">No messages yet</p>
+                                <p class="text-sm text-slate-500 mt-1">Start a conversation</p>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                chats.forEach(chat => {
+                    addMessage(chat.sender, chat.message, chat.timestamp);
+                });
+
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            } catch (error) {
+                console.error("Error loading chat history:", error);
+
+                const chatMessages = document.getElementById("chatMessages");
+                chatMessages.innerHTML = `
+                    <div class="empty-state">
+                        <div class="text-center">
+                            <div class="w-12 h-12 bg-red-50 rounded-full mx-auto mb-3 flex items-center justify-center">
+                                <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <p class="text-sm font-medium text-red-700">Failed to load messages</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        /* =========================================
+           SEND MESSAGE
+        ========================================= */
+
+        async function sendMessage() {
+            const messageInput = document.getElementById("messageInput");
+            const sendButton = document.getElementById("sendButton");
+            const message = messageInput.value.trim();
+
+            if (message === "") {
+                return;
+            }
+
+            try {
+                sendButton.disabled = true;
+                sendButton.innerHTML = `
+                    <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 1v6m4-10v6M4.22 4.22l4.24 4.24m-5.96 5.96l4.24 4.24M1 12h6m10 0h6m-4.22 4.22l4.24-4.24m-5.96-5.96l4.24-4.24"></path>
+                    </svg>
+                `;
+
+                const response = await fetch("/chat/send", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: new URLSearchParams({
+                        message: message
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error("Message failed to send");
+                }
+
+                const savedChat = await response.json();
+
+                addMessage(savedChat.sender, savedChat.message, savedChat.timestamp);
+
+                messageInput.value = "";
+                messageInput.focus();
+
+                const chatMessages = document.getElementById("chatMessages");
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            } catch (error) {
+                console.error("Error sending message:", error);
+                alert("Failed to send message. Please try again.");
+            } finally {
+                sendButton.disabled = false;
+                sendButton.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Send</span>
+                `;
+            }
+        }
+
+        /* =========================================
+           DISPLAY MESSAGE
+        ========================================= */
+
+        function addMessage(sender, message, timestamp) {
+            const chatMessages = document.getElementById("chatMessages");
+
+            const messageDiv = document.createElement("div");
+            messageDiv.className = "flex items-end gap-3 message-enter";
+
+            // Avatar
+            const avatar = document.createElement("div");
+            avatar.className = "avatar w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-bold text-white text-xs sm:text-sm";
+            avatar.innerText = sender.charAt(0).toUpperCase();
+
+            // Message content wrapper
+            const contentWrapper = document.createElement("div");
+            contentWrapper.className = "flex flex-col gap-1 flex-1";
+
+            // Message bubble
+            const content = document.createElement("div");
+            content.className = "message-bubble bg-slate-100 rounded-xl px-4 py-3 max-w-xs sm:max-w-sm break-words";
+
+            // Sender name
+            const senderElement = document.createElement("p");
+            senderElement.className = "sender-label text-slate-900 mb-1";
+            senderElement.innerText = sender;
+
+            // Message text
+            const messageElement = document.createElement("p");
+            messageElement.className = "text-slate-700 text-sm leading-relaxed";
+            messageElement.innerText = message;
+
+            // Timestamp
+            const timeElement = document.createElement("p");
+            timeElement.className = "message-time text-slate-400 text-xs mt-2";
+
+            if (timestamp) {
+                const date = new Date(timestamp);
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                timeElement.innerText = `${hours}:${minutes}`;
+            }
+
+            // Build message
+            content.appendChild(senderElement);
+            content.appendChild(messageElement);
+            content.appendChild(timeElement);
+
+            contentWrapper.appendChild(content);
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentWrapper);
+
+            chatMessages.appendChild(messageDiv);
+        }
+
+        /* =========================================
+           ENTER KEY → SEND MESSAGE
+        ========================================= */
+
+        document.getElementById("messageInput").addEventListener("keydown", function(event) {
+            if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+
+        /* =========================================
+           PAGE LOAD
+        ========================================= */
+
+        window.addEventListener("DOMContentLoaded", function() {
+            loadChatHistory();
+        });
+
+    </script>
+
+</body>
+
+</html>
